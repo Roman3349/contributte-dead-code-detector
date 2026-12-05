@@ -13,7 +13,7 @@ use ShipMonk\PHPStan\DeadCode\Graph\ClassMemberUsage;
 use ShipMonk\PHPStan\DeadCode\Graph\ClassMethodRef;
 use ShipMonk\PHPStan\DeadCode\Graph\ClassMethodUsage;
 use ShipMonk\PHPStan\DeadCode\Graph\UsageOrigin;
-use ShipMonk\PHPStan\DeadCode\Provider\MemberUsageProvider;
+use ShipMonk\PHPStan\DeadCode\Provider\ActivatableUsageProvider;
 use ShipMonk\PHPStan\DeadCode\Provider\VirtualUsageData;
 use function is_array;
 use function is_string;
@@ -22,7 +22,7 @@ use function str_starts_with;
 /**
  * @see https://github.com/contributte/di
  */
-final readonly class ContributteDiUsageProvider implements MemberUsageProvider
+final readonly class ContributteDiUsageProvider implements ActivatableUsageProvider
 {
 
 	private bool $enabled;
@@ -96,6 +96,11 @@ final readonly class ContributteDiUsageProvider implements MemberUsageProvider
 		return $resources;
 	}
 
+	public function isEnabled(): bool
+	{
+		return $this->enabled;
+	}
+
 	/**
 	 * @return list<ClassMemberUsage>
 	 */
@@ -104,7 +109,7 @@ final readonly class ContributteDiUsageProvider implements MemberUsageProvider
 		Scope $scope,
 	): array
 	{
-		if (!$this->enabled || $this->resources === [] || !$node instanceof InClassNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
+		if ($this->resources === [] || !$node instanceof InClassNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
 			return [];
 		}
 

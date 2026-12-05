@@ -22,6 +22,7 @@ use ShipMonk\PHPStan\DeadCode\Graph\ClassMemberUsage;
 use ShipMonk\PHPStan\DeadCode\Graph\ClassMethodRef;
 use ShipMonk\PHPStan\DeadCode\Graph\ClassMethodUsage;
 use ShipMonk\PHPStan\DeadCode\Graph\UsageOrigin;
+use ShipMonk\PHPStan\DeadCode\Provider\ActivatableUsageProvider;
 use ShipMonk\PHPStan\DeadCode\Provider\ReflectionBasedMemberUsageProvider;
 use ShipMonk\PHPStan\DeadCode\Provider\VirtualUsageData;
 use function array_fill_keys;
@@ -33,7 +34,7 @@ use function preg_match;
 /**
  * @see https://github.com/contributte/apitte
  */
-final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
+final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider implements ActivatableUsageProvider
 {
 
 	private readonly bool $enabled;
@@ -132,6 +133,11 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 		];
 	}
 
+	public function isEnabled(): bool
+	{
+		return $this->enabled;
+	}
+
 	/**
 	 * @return list<ClassMemberUsage>
 	 */
@@ -140,10 +146,6 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 		Scope $scope,
 	): array
 	{
-		if (!$this->enabled) {
-			return [];
-		}
-
 		$usages = parent::getUsages($node, $scope);
 
 		if ($node instanceof InClassNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
