@@ -1,8 +1,0 @@
-includes:
-	- ../base.neon
-
-parameters:
-	tmpDir: ../../tmp/phpstan/LatteDisabled
-	contributteDeadCode:
-		latte:
-			enabled: false

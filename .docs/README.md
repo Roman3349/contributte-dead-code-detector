@@ -8,7 +8,6 @@ Extension for [shipmonk/dead-code-detector](https://github.com/shipmonk-rnd/dead
 - [Configuration](#configuration)
 - [Apitte](#apitte)
 - [Contributte DI](#contributte-di)
-- [Latte](#latte)
 
 ## Setup
 
@@ -37,10 +36,6 @@ parameters:
 			enabled: true
 		di:
 			enabled: false
-		latte:
-			enabled: true
-			templatePaths:
-				- %currentWorkingDirectory%/templates
 ```
 
 Apitte and Contributte DI providers read the Nette DI container configuration from the same option as the built-in Nette provider of the dead code detector.
@@ -71,15 +66,4 @@ Constructors of controllers are not handled here. Controllers are Nette DI servi
 
 Classes are matched by the resource namespace and its `excludes`. The `paths` are not checked, as they usually contain dynamic parameters like `%appDir%`.
 
-## Latte
-
-- View objects passed to templates, including transitively referenced classes:
-  - `Latte\Engine::render()`, `renderToString()`
-  - Nette `Template::render()`, `renderToString()`, `add()`, `setParameters()` and `$template->foo = $viewModel`
-- Public properties of typed templates extending `Nette\Bridges\ApplicationLatte\Template`.
-- Classes declared in templates via [`{templateType}` and `{varType}`](https://latte.nette.org/en/type-system). `.latte` files are searched in the analysed paths and in `contributteDeadCode.latte.templatePaths`.
-- Methods with `#[TemplateFilter]` and `#[TemplateFunction]` attributes.
-
-All public methods and properties of classes reachable from templates are considered used, as the template can access any of them.
-
-Latte support is also [proposed](https://github.com/shipmonk-rnd/dead-code-detector/pull/490) for the dead code detector itself. Once it is available there, this provider disables itself by default.
+Latte is supported directly by [shipmonk/dead-code-detector](https://github.com/shipmonk-rnd/dead-code-detector) since version 1.5.0.

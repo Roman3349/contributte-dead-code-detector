@@ -20,7 +20,7 @@ Website ðŸš€ <a href="https://contributte.org">contributte.org</a> | Contact ðŸ‘
 
 ## Usage
 
-Extension for [shipmonk/dead-code-detector](https://github.com/shipmonk-rnd/dead-code-detector) adding support for Apitte, Contributte DI and Latte.
+Extension for [shipmonk/dead-code-detector](https://github.com/shipmonk-rnd/dead-code-detector) adding support for Apitte and Contributte DI.
 
 To install the latest version of `contributte/dead-code-detector` use [Composer](https://getcomposer.org).
 
