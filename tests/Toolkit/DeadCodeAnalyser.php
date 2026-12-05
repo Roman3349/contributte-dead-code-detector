@@ -31,14 +31,14 @@ final class DeadCodeAnalyser
 
 		$result = json_decode($output, true);
 
-		if (!is_array($result) || !isset($result['files']) || !is_array($result['files'])) {
+		if (!is_array($result) || !is_array($result['files'] ?? null)) {
 			throw new RuntimeException(sprintf("Unexpected PHPStan output for %s:\n%s", $path, $output));
 		}
 
 		$errors = [];
 
 		foreach ($result['files'] as $fileResult) {
-			if (!is_array($fileResult) || !isset($fileResult['messages']) || !is_array($fileResult['messages'])) {
+			if (!is_array($fileResult) || !is_array($fileResult['messages'] ?? null)) {
 				continue;
 			}
 

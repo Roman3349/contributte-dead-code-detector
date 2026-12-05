@@ -3,6 +3,7 @@
 namespace Contributte\DeadCodeDetector\Provider;
 
 use Composer\InstalledVersions;
+use Contributte\DI\Extension\ResourceExtension;
 use LogicException;
 use Nette\Neon\Entity;
 use Nette\Neon\Neon;
@@ -27,19 +28,17 @@ use function str_starts_with;
 /**
  * @see https://github.com/contributte/di
  */
-final class ContributteDiUsageProvider implements MemberUsageProvider
+final readonly class ContributteDiUsageProvider implements MemberUsageProvider
 {
 
-	private const RESOURCE_EXTENSION = 'Contributte\DI\Extension\ResourceExtension';
-
-	private readonly bool $enabled;
+	private bool $enabled;
 
 	/**
 	 * Namespaces autoregistered as services by ResourceExtension.
 	 *
 	 * @var list<array{namespace: string, excludes: list<string>}>
 	 */
-	private readonly array $resources;
+	private array $resources;
 
 	/**
 	 * @param list<string> $containerNeonPaths Paths to NEON files describing the DI container
@@ -76,7 +75,7 @@ final class ContributteDiUsageProvider implements MemberUsageProvider
 
 			$decodedFiles[] = $decoded;
 
-			if (!isset($decoded['extensions']) || !is_array($decoded['extensions'])) {
+			if (!is_array($decoded['extensions'] ?? null)) {
 				continue;
 			}
 
@@ -87,7 +86,7 @@ final class ContributteDiUsageProvider implements MemberUsageProvider
 
 				$extensionClass = $extension instanceof Entity ? $extension->value : $extension;
 
-				if (is_string($extensionClass) && ltrim($extensionClass, '\\') === self::RESOURCE_EXTENSION) {
+				if (is_string($extensionClass) && ltrim($extensionClass, '\\') === ResourceExtension::class) {
 					$extensionNames[] = $extensionName;
 				}
 			}
@@ -99,7 +98,7 @@ final class ContributteDiUsageProvider implements MemberUsageProvider
 			foreach ($extensionNames as $extensionName) {
 				$extensionConfig = $decoded[$extensionName] ?? null;
 
-				if (!is_array($extensionConfig) || !isset($extensionConfig['resources']) || !is_array($extensionConfig['resources'])) {
+				if (!is_array($extensionConfig) || !is_array($extensionConfig['resources'] ?? null)) {
 					continue;
 				}
 
@@ -110,7 +109,7 @@ final class ContributteDiUsageProvider implements MemberUsageProvider
 
 					$excludes = [];
 
-					if (is_array($resource) && isset($resource['excludes']) && is_array($resource['excludes'])) {
+					if (is_array($resource) && is_array($resource['excludes'] ?? null)) {
 						foreach ($resource['excludes'] as $exclude) {
 							if (is_string($exclude)) {
 								$excludes[] = $exclude;

@@ -26,7 +26,7 @@ use ShipMonk\PHPStan\DeadCode\Graph\ClassMethodUsage;
 use ShipMonk\PHPStan\DeadCode\Graph\UsageOrigin;
 use ShipMonk\PHPStan\DeadCode\Provider\ReflectionBasedMemberUsageProvider;
 use ShipMonk\PHPStan\DeadCode\Provider\VirtualUsageData;
-use function array_merge;
+use function array_fill_keys;
 use function file_get_contents;
 use function is_array;
 use function is_int;
@@ -40,8 +40,6 @@ use function sprintf;
  */
 final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 {
-
-	private readonly ReflectionProvider $reflectionProvider;
 
 	private readonly bool $enabled;
 
@@ -61,12 +59,11 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 	 * @param list<string> $containerNeonPaths Paths to NEON files describing the DI container
 	 */
 	public function __construct(
-		ReflectionProvider $reflectionProvider,
+		private readonly ReflectionProvider $reflectionProvider,
 		?bool $enabled,
 		array $containerNeonPaths,
 	)
 	{
-		$this->reflectionProvider = $reflectionProvider;
 		$this->enabled = $enabled ?? InstalledVersions::isInstalled('contributte/apitte');
 
 		$mappingConfig = $this->enabled && $containerNeonPaths !== []
@@ -75,13 +72,7 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 
 		$this->requestMappingEnabled = $mappingConfig === null || $mappingConfig['enabled'];
 
-		$mappingClasses = [];
-
-		foreach ($mappingConfig['classes'] ?? [] as $mappingClass) {
-			$mappingClasses[$mappingClass] = true;
-		}
-
-		$this->mappingClasses = $mappingClasses;
+		$this->mappingClasses = array_fill_keys($mappingConfig['classes'] ?? [], true);
 	}
 
 	/**
@@ -104,7 +95,7 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 
 			$decodedFiles[] = $decoded;
 
-			if (!isset($decoded['extensions']) || !is_array($decoded['extensions'])) {
+			if (!is_array($decoded['extensions'] ?? null)) {
 				continue;
 			}
 
@@ -122,7 +113,7 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 			foreach ($extensionNames as $extensionName) {
 				$extensionConfig = $decoded[$extensionName] ?? null;
 
-				if (!is_array($extensionConfig) || !isset($extensionConfig['plugins']) || !is_array($extensionConfig['plugins'])) {
+				if (!is_array($extensionConfig) || !is_array($extensionConfig['plugins'] ?? null)) {
 					continue;
 				}
 
@@ -138,7 +129,7 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 					}
 
 					// RequestParameterMapping::getMapper() instantiates configured type mappers via `new $mapper()`
-					if (isset($pluginConfig['types']) && is_array($pluginConfig['types'])) {
+					if (is_array($pluginConfig['types'] ?? null)) {
 						foreach ($pluginConfig['types'] as $mapper) {
 							$mapperClass = self::resolveClassName($mapper);
 
@@ -149,7 +140,7 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 					}
 
 					// the validator is registered as a DI service from the plugin config
-					if (isset($pluginConfig['request']) && is_array($pluginConfig['request'])) {
+					if (is_array($pluginConfig['request'] ?? null)) {
 						$validatorClass = self::resolveClassName($pluginConfig['request']['validator'] ?? null);
 
 						if ($validatorClass !== null) {
@@ -182,7 +173,7 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 
 		if ($node instanceof InClassNode) { // @phpstan-ignore phpstanApi.instanceofAssumption
 			if ($this->requestMappingEnabled) {
-				$usages = array_merge($usages, $this->getRequestEntityConstructorUsages($node));
+				$usages = [...$usages, ...$this->getRequestEntityConstructorUsages($node)];
 			}
 
 			$mappingClassUsage = $this->getMappingClassConstructorUsage($node->getClassReflection());
