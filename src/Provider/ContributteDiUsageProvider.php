@@ -3,10 +3,8 @@
 namespace Contributte\DeadCodeDetector\Provider;
 
 use Composer\InstalledVersions;
+use Contributte\DeadCodeDetector\Utils\NeonHelper;
 use Contributte\DI\Extension\ResourceExtension;
-use LogicException;
-use Nette\Neon\Entity;
-use Nette\Neon\Neon;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
@@ -17,12 +15,8 @@ use ShipMonk\PHPStan\DeadCode\Graph\ClassMethodUsage;
 use ShipMonk\PHPStan\DeadCode\Graph\UsageOrigin;
 use ShipMonk\PHPStan\DeadCode\Provider\MemberUsageProvider;
 use ShipMonk\PHPStan\DeadCode\Provider\VirtualUsageData;
-use function file_get_contents;
 use function is_array;
-use function is_int;
 use function is_string;
-use function ltrim;
-use function sprintf;
 use function str_starts_with;
 
 /**
@@ -50,7 +44,7 @@ final readonly class ContributteDiUsageProvider implements MemberUsageProvider
 	{
 		$this->enabled = $enabled ?? InstalledVersions::isInstalled('contributte/di');
 		$this->resources = $this->enabled && $containerNeonPaths !== []
-			? self::loadResources($containerNeonPaths)
+			? self::findResourcesInNeon(NeonHelper::readFiles($containerNeonPaths))
 			: [];
 	}
 
@@ -63,34 +57,8 @@ final readonly class ContributteDiUsageProvider implements MemberUsageProvider
 	 */
 	public static function findResourcesInNeon(array $neonContents): array
 	{
-		$decodedFiles = [];
-		$extensionNames = [];
-
-		foreach ($neonContents as $neonContent) {
-			$decoded = Neon::decode($neonContent);
-
-			if (!is_array($decoded)) {
-				continue;
-			}
-
-			$decodedFiles[] = $decoded;
-
-			if (!is_array($decoded['extensions'] ?? null)) {
-				continue;
-			}
-
-			foreach ($decoded['extensions'] as $extensionName => $extension) {
-				if (is_int($extensionName)) {
-					continue; // config section name of unnamed extension is generated
-				}
-
-				$extensionClass = $extension instanceof Entity ? $extension->value : $extension;
-
-				if (is_string($extensionClass) && ltrim($extensionClass, '\\') === ResourceExtension::class) {
-					$extensionNames[] = $extensionName;
-				}
-			}
-		}
+		$decodedFiles = NeonHelper::decode($neonContents);
+		$extensionNames = NeonHelper::findExtensionNames($decodedFiles, ResourceExtension::class);
 
 		$resources = [];
 
@@ -143,27 +111,6 @@ final readonly class ContributteDiUsageProvider implements MemberUsageProvider
 		$usage = $this->getResourceConstructorUsage($node->getClassReflection());
 
 		return $usage === null ? [] : [$usage];
-	}
-
-	/**
-	 * @param list<string> $containerNeonPaths
-	 * @return list<array{namespace: string, excludes: list<string>}>
-	 */
-	private static function loadResources(array $containerNeonPaths): array
-	{
-		$neonContents = [];
-
-		foreach ($containerNeonPaths as $containerNeonPath) {
-			$contents = file_get_contents($containerNeonPath);
-
-			if ($contents === false) {
-				throw new LogicException(sprintf('Nette container file %s does not exist or is not readable', $containerNeonPath));
-			}
-
-			$neonContents[] = $contents;
-		}
-
-		return self::findResourcesInNeon($neonContents);
 	}
 
 	/**

@@ -10,9 +10,7 @@ use Apitte\Core\Mapping\Request\BasicEntity as RequestBasicEntity;
 use Apitte\Core\Mapping\Response\BasicEntity as ResponseBasicEntity;
 use Apitte\Core\UI\Controller\IController;
 use Composer\InstalledVersions;
-use LogicException;
-use Nette\Neon\Entity;
-use Nette\Neon\Neon;
+use Contributte\DeadCodeDetector\Utils\NeonHelper;
 use PhpParser\Node;
 use PHPStan\Analyser\Scope;
 use PHPStan\Node\InClassNode;
@@ -27,13 +25,10 @@ use ShipMonk\PHPStan\DeadCode\Graph\UsageOrigin;
 use ShipMonk\PHPStan\DeadCode\Provider\ReflectionBasedMemberUsageProvider;
 use ShipMonk\PHPStan\DeadCode\Provider\VirtualUsageData;
 use function array_fill_keys;
-use function file_get_contents;
 use function is_array;
-use function is_int;
 use function is_string;
 use function ltrim;
 use function preg_match;
-use function sprintf;
 
 /**
  * @see https://github.com/contributte/apitte
@@ -67,7 +62,7 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 		$this->enabled = $enabled ?? InstalledVersions::isInstalled('contributte/apitte');
 
 		$mappingConfig = $this->enabled && $containerNeonPaths !== []
-			? self::findMappingConfigInNeon(self::readNeonFiles($containerNeonPaths))
+			? self::findMappingConfigInNeon(NeonHelper::readFiles($containerNeonPaths))
 			: null;
 
 		$this->requestMappingEnabled = $mappingConfig === null || $mappingConfig['enabled'];
@@ -83,28 +78,8 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 	 */
 	public static function findMappingConfigInNeon(array $neonContents): array
 	{
-		$decodedFiles = [];
-		$extensionNames = [];
-
-		foreach ($neonContents as $neonContent) {
-			$decoded = Neon::decode($neonContent);
-
-			if (!is_array($decoded)) {
-				continue;
-			}
-
-			$decodedFiles[] = $decoded;
-
-			if (!is_array($decoded['extensions'] ?? null)) {
-				continue;
-			}
-
-			foreach ($decoded['extensions'] as $extensionName => $extension) {
-				if (!is_int($extensionName) && self::resolveClassName($extension) === ApiExtension::class) {
-					$extensionNames[] = $extensionName;
-				}
-			}
-		}
+		$decodedFiles = NeonHelper::decode($neonContents);
+		$extensionNames = NeonHelper::findExtensionNames($decodedFiles, ApiExtension::class);
 
 		$enabled = false;
 		$classes = [];
@@ -131,7 +106,7 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 					// RequestParameterMapping::getMapper() instantiates configured type mappers via `new $mapper()`
 					if (is_array($pluginConfig['types'] ?? null)) {
 						foreach ($pluginConfig['types'] as $mapper) {
-							$mapperClass = self::resolveClassName($mapper);
+							$mapperClass = NeonHelper::resolveClassName($mapper);
 
 							if ($mapperClass !== null) {
 								$classes[] = $mapperClass;
@@ -141,7 +116,7 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 
 					// the validator is registered as a DI service from the plugin config
 					if (is_array($pluginConfig['request'] ?? null)) {
-						$validatorClass = self::resolveClassName($pluginConfig['request']['validator'] ?? null);
+						$validatorClass = NeonHelper::resolveClassName($pluginConfig['request']['validator'] ?? null);
 
 						if ($validatorClass !== null) {
 							$classes[] = $validatorClass;
@@ -224,40 +199,6 @@ final class ApitteUsageProvider extends ReflectionBasedMemberUsageProvider
 		}
 
 		return null;
-	}
-
-	/**
-	 * @param list<string> $containerNeonPaths
-	 * @return list<string>
-	 */
-	private static function readNeonFiles(array $containerNeonPaths): array
-	{
-		$contents = [];
-
-		foreach ($containerNeonPaths as $containerNeonPath) {
-			$content = file_get_contents($containerNeonPath);
-
-			if ($content === false) {
-				throw new LogicException(sprintf('Nette container file %s does not exist or is not readable', $containerNeonPath));
-			}
-
-			$contents[] = $content;
-		}
-
-		return $contents;
-	}
-
-	private static function resolveClassName(mixed $value): ?string
-	{
-		if ($value instanceof Entity) {
-			$value = $value->value;
-		}
-
-		if (!is_string($value) || preg_match('~^\\\\?[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$~', $value) !== 1) {
-			return null;
-		}
-
-		return ltrim($value, '\\');
 	}
 
 	private function getMappingClassConstructorUsage(ClassReflection $classReflection): ?ClassMethodUsage
