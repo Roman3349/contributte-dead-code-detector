@@ -20,7 +20,7 @@
   ],
   "require": {
     "php": ">=8.2",
-    "nette/neon": "^3.4",
+    "nette/neon": "^3.4 || ^4.0",
     "phpstan/phpstan": "^2.1.41",
     "shipmonk/dead-code-detector": "^1.5"
   },
