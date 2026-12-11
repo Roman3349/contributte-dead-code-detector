@@ -1,0 +1,5 @@
+includes:
+	- ../base.neon
+
+parameters:
+	tmpDir: ../../tmp/phpstan/FormsWizard

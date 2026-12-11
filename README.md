@@ -62,6 +62,10 @@ Constructors of controllers are not handled here. Controllers are Nette DI servi
 
 Classes are matched by the resource namespace and its `excludes`. The `paths` are not checked, as they usually contain dynamic parameters like `%appDir%`.
 
+### Forms Wizard
+
+- Step factory methods `createStep<N>()` of [`Wizard`](https://github.com/contributte/forms-wizard) subclasses, called by `Wizard::createComponent()` for the `step<N>` components.
+
 ## Configuration
 
 Each provider is enabled automatically when its library is installed. You can enable or disable providers explicitly.
@@ -73,6 +77,8 @@ parameters:
 			enabled: true
 		di:
 			enabled: false
+		formsWizard:
+			enabled: true
 ```
 
 Apitte and Contributte DI providers read the Nette DI container configuration from the same option as the built-in Nette provider of the dead code detector.

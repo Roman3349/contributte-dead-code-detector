@@ -18,6 +18,8 @@ $fixtures = [
 	'ApitteDisabled',
 	'ContributteDi',
 	'ContributteDiDisabled',
+	'FormsWizard',
+	'FormsWizardDisabled',
 ];
 
 foreach ($fixtures as $fixture) {
