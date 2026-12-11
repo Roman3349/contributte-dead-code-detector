@@ -2,7 +2,7 @@
 
 <p align=center>
   <a href="https://github.com/contributte/dead-code-detector/actions"><img src="https://badgen.net/github/checks/contributte/dead-code-detector/master"></a>
-  <a href="https://coveralls.io/r/contributte/dead-code-detector"><img src="https://badgen.net/coveralls/c/github/contributte/dead-code-detector"></a>
+  <a href="https://codecov.io/gh/contributte/dead-code-detector"><img src="https://badgen.net/codecov/c/github/contributte/dead-code-detector"></a>
   <a href="https://packagist.org/packages/contributte/dead-code-detector"><img src="https://badgen.net/packagist/dm/contributte/dead-code-detector"></a>
   <a href="https://packagist.org/packages/contributte/dead-code-detector"><img src="https://badgen.net/packagist/v/contributte/dead-code-detector"></a>
 </p>
@@ -58,11 +58,9 @@ Constructors of controllers are not handled here. Controllers are Nette DI servi
 
 ### Contributte DI
 
-- Constructors of services registered by [`ResourceExtension`](https://github.com/contributte/di#resourceextension) (requires `containerNeonPaths`).
+- Constructors of services registered by [`ResourceExtension`](https://github.com/contributte/di/blob/master/.docs/#resourceextension) (requires `containerNeonPaths`).
 
 Classes are matched by the resource namespace and its `excludes`. The `paths` are not checked, as they usually contain dynamic parameters like `%appDir%`.
-
-Latte is not handled by this extension, as it is supported directly by [shipmonk/dead-code-detector](https://github.com/shipmonk-rnd/dead-code-detector) since version 1.5.0.
 
 ## Configuration
 
